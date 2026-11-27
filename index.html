@@ -8,6 +8,8 @@
   <!-- Favicon (same Lett mark used in the Experience timeline) -->
   <link rel="icon" type="image/png" href="asset/experience/lett_logo.png" />
 
+  <!-- fetch the profile photo first so the 3D block can appear with it -->
+  <link rel="preload" as="image" href="asset/profile_2.jpg" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
@@ -128,6 +130,8 @@
       user-select: none;
     }
     .avatar-wrap.dragging { cursor: grabbing; }
+    /* keep the block hidden until the photo has loaded, so both appear together */
+    .avatar-wrap.loading { visibility: hidden; }
     /* soft floor shadow: a wide ambient pool plus a tighter contact shadow */
     .avatar-wrap::after {
       content: "";
@@ -457,9 +461,11 @@
 
   <!-- ── Hero ── -->
   <section id="about" class="hero">
-    <div class="avatar-wrap">
+    <div class="avatar-wrap loading">
       <div class="cube">
-        <div class="cube-face cube-face--front"><img src="asset/profile_2.png" alt="Jiwoo Lee" draggable="false" /></div>
+        <div class="cube-face cube-face--front"><img src="asset/profile_2.jpg" alt="Jiwoo Lee" draggable="false" fetchpriority="high"
+          onload="this.closest('.avatar-wrap').classList.remove('loading')"
+          onerror="this.closest('.avatar-wrap').classList.remove('loading')" /></div>
         <div class="cube-face cube-face--right"></div>
         <div class="cube-face cube-face--back"></div>
         <div class="cube-face cube-face--left"></div>
@@ -775,11 +781,16 @@
     wrap.addEventListener('pointercancel', release);
 
     apply();
-    // intro: one full turn shortly after the page appears
-    if (motion) setTimeout(() => {
+    // intro: one full turn shortly after the block (and its photo) appears
+    const intro = () => setTimeout(() => {
       if (!raf && !wrap.classList.contains('dragging'))
         tween(REST_Y - 360, REST_X, 1800, () => { ry = REST_Y; apply(); });
     }, 700);
+    if (motion) {
+      const img = wrap.querySelector('img');
+      if (img && !img.complete) img.addEventListener('load', intro, { once: true });
+      else intro();
+    }
   })();
 </script>
 </body>
